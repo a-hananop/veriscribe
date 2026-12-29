@@ -1,0 +1,57 @@
+# VERISCRIBE - Research Prototype Dependencies
+# Environment notes:
+#   - Colab T4 (16 GB VRAM, Turing SM75): CUDA 12.1+, PyTorch 2.2+, use fp16 + 4-bit NF4 (bitsandbytes)
+#   - A100 / A40 (40-48 GB VRAM, Ampere SM80/86): CUDA 12.1+, PyTorch 2.2+, bf16 supported natively
+#   - Local CPU (tests, API with no GPU, frontend static serving): PyTorch optional for tests/stats
+#
+# Install PyTorch matching your CUDA runtime first if not already installed, e.g.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# Core ML & Transformers
+torch>=2.2.0
+torchvision>=0.17.0
+transformers>=4.44.0,<5.0.0
+accelerate>=0.34.0
+peft>=0.12.0
+bitsandbytes>=0.43.3
+safetensors>=0.4.3
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+huggingface-hub>=0.24.0
+
+# Vision, Data & Retrieval
+Pillow>=10.3.0
+numpy>=1.26.0,<2.0.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+scipy>=1.13.0
+faiss-cpu>=1.8.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.1
+tqdm>=4.66.4
+datasets>=2.20.0
+
+# Official Clinical Graph & Labeling Evaluation
+# Note: Official CheXbert also requires the Stanford AIMI checkpoint file (chexbert.pth).
+# See README.md for exact download/placement steps.
+radgraph>=0.1.14
+
+# NLG Metrics & Visualization
+nltk>=3.8.1
+rouge-score>=0.1.2
+sacrebleu>=2.4.2
+matplotlib>=3.9.0
+seaborn>=0.13.2
+
+# API Service
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.8.0
+
+# Notebook & Testing
+jupyter>=1.0.0
+ipykernel>=6.29.0
+ipywidgets>=8.1.3
+pytest>=8.3.0
+httpx>=0.27.0

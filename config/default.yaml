@@ -1,0 +1,268 @@
+# VERISCRIBE configuration file
+# All hyperparameters, paths, and compute presets are defined here.
+# Do NOT commit patient data or tokens. Override paths via environment variables if needed.
+
+project:
+  name: "VERISCRIBE"
+  version: "1.0.0"
+  disclaimer: "Research prototype only — NOT for clinical use."
+
+# Compute mode: "tiny" (Colab T4 16GB pipeline check), "standard" (single A100/A40 subset), "full" (all data, 3-5 seeds)
+compute_mode: "tiny"
+
+compute_presets:
+  tiny:
+    description: "Colab T4 (16 GB VRAM) — small subset, 1 seed, pipeline check only"
+    max_train_samples: 400
+    max_val_samples: 100
+    max_test_samples: 120
+    seeds: [42]
+    epochs: 2
+    per_device_batch_size: 2
+    gradient_accumulation_steps: 16   # effective batch = 32
+    eval_batch_size: 4
+    load_in_4bit: true
+    gradient_checkpointing: true
+    num_workers: 2
+    max_new_tokens: 128
+  standard:
+    description: "Single A100/A40-class GPU (40-48 GB VRAM) — larger subset, 3 seeds"
+    max_train_samples: 10000
+    max_val_samples: 1000
+    max_test_samples: 1500
+    seeds: [42, 43, 44]
+    epochs: 3
+    per_device_batch_size: 8
+    gradient_accumulation_steps: 4    # effective batch = 32
+    eval_batch_size: 16
+    load_in_4bit: false
+    gradient_checkpointing: true
+    num_workers: 4
+    max_new_tokens: 256
+  full:
+    description: "All training data, 5 seeds"
+    max_train_samples: null
+    max_val_samples: null
+    max_test_samples: null
+    seeds: [42, 43, 44, 45, 46]
+    epochs: 3
+    per_device_batch_size: 8
+    gradient_accumulation_steps: 4    # effective batch = 32
+    eval_batch_size: 16
+    load_in_4bit: false
+    gradient_checkpointing: true
+    num_workers: 4
+    max_new_tokens: 256
+
+paths:
+  comparison_words: "data/comparison_words.txt"
+  processed_dir: "data/processed"
+  checkpoints_dir: "checkpoints"
+  results_dir: "results"
+  published_condistill: "results/published_condistill.json"
+  # Dataset roots (override with env vars: VERISCRIBE_IU_DIR, VERISCRIBE_MIMIC_DIR, VERISCRIBE_CXR_PRO_DIR)
+  iu_xray_dir: "data/raw/iu_xray"
+  mimic_cxr_dir: "data/raw/mimic_cxr"
+  cxr_pro_dir: "data/raw/cxr_pro"
+  # Official CheXbert checkpoint path (download per README instructions or set CHEXBERT_CHECKPOINT)
+  chexbert_checkpoint: "weights/chexbert.pth"
+
+data:
+  # Active dataset: "iu_xray" (public fallback; default because no PhysioNet access) or "mimic_cxr"
+  dataset: "iu_xray"
+  # Official splits for MIMIC-CXR; patient-level deterministic split for IU X-Ray
+  iu_split_ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  frontal_only: true
+  use_findings_and_impression: true
+  lowercase: true
+  max_report_length: 256
+  # Prior-free reports: "cxr_pro" (preferred on MIMIC-CXR) or "regex_remove" (approximate fallback)
+  prior_free_source: "regex_remove"
+  # Default gate assignment when dataset has no explicit prior metadata
+  default_gate_train: 0
+  default_gate_eval: 0
+  # RadGraph entity graph
+  use_official_radgraph: true
+  radgraph_model_type: "radgraph"
+  # Refuse silent fallback unless explicitly opted in
+  allow_radgraph_fallback: false
+  entity_vocab_size: 200
+  entity_min_freq: 2
+
+models:
+  image_encoder: "microsoft/rad-dino"
+  image_size: 518
+  # Primary decoder is google/medgemma-4b-it (gated on Hugging Face).
+  # Set decoder_mode: "phi3_fallback" when no HF access to MedGemma is available.
+  primary_decoder: "google/medgemma-4b-it"
+  baseline_decoder: "microsoft/Phi-3-mini-4k-instruct"
+  decoder_mode: "phi3_fallback"       # "medgemma" or "phi3_fallback"
+  # When MedGemma fallback is active, P0/P5 share the same Phi-3 architecture as C0/C5.
+  # Setting true reuses the identical trained checkpoint instead of duplicating GPU compute,
+  # and documents that explicitly in results/*.json.
+  reuse_identical_fallback_runs: true
+  trust_remote_code: false
+
+projector:
+  type: "cross_attention"             # "mlp" or "cross_attention"
+  num_queries: 16                     # Q learnable visual prefix queries
+  num_heads: 8
+  dropout: 0.1
+  hidden_mult: 2
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  # Target modules auto-filtered per model architecture in model.py
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "qkv_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+    - "gate_up_proj"
+
+kg_head:
+  hidden_dim: 512
+  dropout: 0.1
+  pred_threshold: 0.5
+  top_k_prompt_entities: 12
+  # Number of learnable KG prefix tokens projected from G_pred probabilities
+  num_prefix_tokens: 4
+
+retrieval:
+  k: 8                                # tuned on validation over {4, 8, 16}
+  tau: 0.1                            # tuned on validation over {0.05, 0.1, 0.5}
+  num_prefix_tokens: 4
+  batch_size: 32
+  report_embed_model: "sentence-transformers/all-MiniLM-L6-v2"
+  fallback_to_decoder_embed: true     # deterministic frozen token-mean embed if sentence-transformers absent
+  exclude_same_patient_in_train: false # prompt specifies leave-one-out self-exclusion during training
+  exclude_same_patient_in_eval: true   # strictly exclude same patient at val/test
+
+training:
+  optimizer: "adamw"
+  lr_lora: 2.0e-4
+  lr_projector_kg: 1.0e-4
+  weight_decay: 0.01
+  lr_scheduler: "cosine"
+  warmup_ratio: 0.03
+  max_grad_norm: 1.0
+  effective_batch_size: 32
+  lambda_c: 0.1                       # tuned on validation over {0.01, 0.1, 1.0}
+  lambda_k: 0.1                       # tuned on validation over {0.1, 1.0}
+  save_every_epoch: true
+  resume_from_checkpoint: true
+  mixed_precision: "auto"             # "auto" -> bf16 if supported else fp16 on CUDA
+
+tuning_grid:
+  k: [4, 8, 16]
+  tau: [0.05, 0.1, 0.5]
+  lambda_c: [0.01, 0.1, 1.0]
+  lambda_k: [0.1, 1.0]
+
+generation:
+  num_beams: 3
+  length_penalty: 1.0
+  repetition_penalty: 1.05
+  do_sample: false
+  temperature: 1.0
+  top_p: 1.0
+  no_repeat_ngram_size: 3
+  # Exact phrase gating uses prefix-aware state masking when g=0
+  block_comparison_phrases_when_g0: true
+
+evaluation:
+  use_official_chexbert: true
+  # Refuse silent fallback unless explicitly opted in
+  allow_chexbert_fallback: false
+  # Primary CheXbert F1 aggregation reported for comparisons: "macro" or "micro"
+  primary_chexbert_f1: "macro"
+  chexbert_batch_size: 16
+  # Statistical parameters (fixed before touching test set)
+  confidence_level: 0.95
+  bootstrap_samples: 2000
+  non_inferiority_delta: 0.01
+  audit_sample_size: 385
+  idg_controls:
+    - "shuffled_image"
+    - "blank_image"
+    - "memory_only"
+
+conditions:
+  - id: "C0"
+    decoder_role: "primary"
+    reports: "original"
+    use_gate: false
+    use_kg: false
+    use_retrieval: false
+    description: "Reference baseline on original reports"
+  - id: "C1"
+    decoder_role: "primary"
+    reports: "prior_free"
+    use_gate: false
+    use_kg: false
+    use_retrieval: false
+    description: "Prior-free target reports only"
+  - id: "C2"
+    decoder_role: "primary"
+    reports: "prior_free"
+    use_gate: true
+    use_kg: false
+    use_retrieval: false
+    description: "Prior-free + evidence-gated decoding & L_cmp"
+  - id: "C3"
+    decoder_role: "primary"
+    reports: "prior_free"
+    use_gate: true
+    use_kg: true
+    use_retrieval: false
+    description: "Prior-free + gate + honest predicted KG head"
+  - id: "C4"
+    decoder_role: "primary"
+    reports: "prior_free"
+    use_gate: true
+    use_kg: false
+    use_retrieval: true
+    description: "Prior-free + gate + case-retrieval memory"
+  - id: "C5"
+    decoder_role: "primary"
+    reports: "prior_free"
+    use_gate: true
+    use_kg: true
+    use_retrieval: true
+    description: "Full VERISCRIBE (prior-free + gate + KG head + retrieval)"
+  - id: "P0"
+    decoder_role: "baseline"
+    reports: "original"
+    use_gate: false
+    use_kg: false
+    use_retrieval: false
+    description: "Phi-3 baseline on original reports (matches ConDistill backbone)"
+  - id: "P5"
+    decoder_role: "baseline"
+    reports: "prior_free"
+    use_gate: true
+    use_kg: true
+    use_retrieval: true
+    description: "Full VERISCRIBE on Phi-3 backbone"
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  max_upload_mb: 15
+  allowed_mime_types:
+    - "image/png"
+    - "image/jpeg"
+    - "image/jpg"
+    - "image/webp"
+  default_condition: "C5"
+  cors_origins:
+    - "*"

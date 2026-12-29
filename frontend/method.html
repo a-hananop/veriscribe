@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERISCRIBE — Method &amp; Architecture</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="disclaimer-banner" role="note">
+    Research prototype only — NOT for clinical use.
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand" aria-label="VERISCRIBE home">
+        <span class="brand-mark">V</span>
+        <span>VERISCRIBE</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html">Generate</a>
+        <a href="results.html">Results</a>
+        <a href="method.html" class="active">Method</a>
+      </nav>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode">Dark mode</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Method, Architecture &amp; Limitations</h1>
+      <p>
+        VERISCRIBE eliminates unsupported comparison claims in single-image chest X-ray report generation using single-stage unified training, honest image-only KG prediction, and leak-free case retrieval.
+      </p>
+    </div>
+
+    <section class="card">
+      <h2>System Architecture</h2>
+      <p class="muted" style="margin-top:0;">Clean vector diagram showing frozen RAD-DINO visual features, trainable projector, honest KG head, FAISS case-retrieval memory, and evidence-gated decoding.</p>
+      <img class="arch-img" src="assets/veriscribe_architecture.svg" alt="VERISCRIBE Architecture Diagram" />
+    </section>
+
+    <div class="grid-3 mt-3">
+      <section class="card">
+        <h2>A. Evidence-Gated Decoding</h2>
+        <p>Trains on prior-free target reports and penalizes probability mass assigned to the comparison vocabulary <code>W</code> whenever no prior study is provided (<code>g = 0</code>).</p>
+        <div class="formula-box">L_cmp = (1/T) · Σ_t Σ_{w∈W} p_t(w)</div>
+        <p class="muted">At decoding time, a prefix-aware logit mask sets logits of single-word terms and multi-token phrases (e.g., <em>"compared with"</em>, <em>"compared to"</em>) to <code>−∞</code> when <code>g = 0</code>, and allows them when <code>g = 1</code>.</p>
+      </section>
+
+      <section class="card">
+        <h2>B. Honest Teacher / KG Head</h2>
+        <p>Predicts a top-N RadGraph entity vector directly from the frozen RAD-DINO pooled embedding.</p>
+        <div class="formula-box">G_pred = σ(f_φ(x))<br />L_KG = BCE(G_pred, G_gt)</div>
+        <p class="muted">Ground-truth entities <code>G_gt</code> are strictly a <strong>training target</strong> and never fed as inference input for any reported VERISCRIBE score. A separate diagnostic audit measures the oracle leakage gap (<strong>H4</strong>).</p>
+      </section>
+
+      <section class="card">
+        <h2>C. Case-Retrieval Memory</h2>
+        <p>Replaces fixed memory vectors with dynamic cosine-similarity retrieval over frozen RAD-DINO embeddings of training cases.</p>
+        <div class="formula-box">w_i = softmax_i(cos(h(x), h(x_i)) / τ)<br />M(x) = Σ_{i∈top-k} w_i · e_i</div>
+        <p class="muted">Leave-one-out self-exclusion is enforced during training; strict same-patient exclusion is enforced at validation and test.</p>
+      </section>
+    </div>
+
+    <section class="card mt-3">
+      <h2>Unified Objective &amp; Metrics</h2>
+      <div class="formula-box">L = L_CE + λ_c · (1 − g) · L_cmp + λ_k · L_KG &nbsp;&nbsp;(single-stage training, no curriculum)</div>
+      <div class="grid-2 mt-2">
+        <div>
+          <h3>Unsupported Comparison Rate (UCR)</h3>
+          <div class="formula-box">UCR = (1 / N_0) · Σ_{n∈D_0} I(y_n ∩ W ≠ ∅)</div>
+          <p class="muted">Fraction of no-prior test reports (<code>g = 0</code>) containing at least one term from <code>data/comparison_words.txt</code>. Also reports exact percentages containing <code>"prior"</code> and <code>"unchanged"</code>.</p>
+        </div>
+        <div>
+          <h3>Image-Dependence Gap (IDG)</h3>
+          <div class="formula-box">IDG = F1(x) − F1(x_shuffled_or_blank_image)</div>
+          <p class="muted">Verifies that generated findings rely genuinely on the input radiograph rather than language priors or memory shortcuts (also evaluated with a <code>memory_only</code> control).</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2 mt-3">
+      <section class="card">
+        <h2>Known Limitations</h2>
+        <ul>
+          <li><strong>Dataset comparability:</strong> Without PhysioNet access, defaults run on public IU X-Ray (Open-I), which is smaller and <strong>not directly comparable</strong> to ConDistill's MIMIC-CXR benchmark.</li>
+          <li><strong>Approximate prior-free targets:</strong> When CXR-PRO is unavailable, regex sentence removal is used and explicitly flagged as <code>approximate</code>.</li>
+          <li><strong>Decoder fallback:</strong> When gated <code>google/medgemma-4b-it</code> access is unavailable, <code>C0</code>–<code>C5</code> run on <code>microsoft/Phi-3-mini-4k-instruct</code> (LoRA r=16) and flag <code>decoder_fallback_active: true</code>.</li>
+          <li><strong>Keyword UCR limits:</strong> Lexical matching can miss paraphrased comparisons or flag benign clinical phrasing (e.g., <em>"prior to surgery"</em>); validate with the exported radiologist audit CSV and Cohen's κ.</li>
+          <li><strong>Compute mode:</strong> Colab T4 <code>tiny</code> mode is a pipeline verification run, not a full-scale publication benchmark.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Ethics, Privacy &amp; Licensing</h2>
+        <ul>
+          <li><strong>Not for clinical use:</strong> VERISCRIBE is strictly an academic NLP research prototype and must never guide patient diagnosis or treatment.</li>
+          <li><strong>Zero patient data stored:</strong> Uploaded radiographs in the API are processed purely in memory and discarded immediately after inference.</li>
+          <li><strong>Honesty policy:</strong> No simulated/fabricated scores are permitted. Published ConDistill numbers are isolated in <code>results/published_condistill.json</code> and labeled <em>"published, not measured by us"</em>.</li>
+          <li><strong>Upstream terms:</strong> Respect PhysioNet Credentialed Health Data licenses (MIMIC-CXR / CXR-PRO), Google MedGemma / Gemma terms, Microsoft Phi-3 &amp; RAD-DINO licenses, and Stanford AIMI CheXbert/RadGraph terms.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    VERISCRIBE Research Prototype — Not for clinical use.
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("themeToggle");
+      const saved = localStorage.getItem("veriscribe_theme");
+      if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      const sync = () => {
+        btn.textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "Light mode" : "Dark mode";
+      };
+      sync();
+      btn.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        if (next === "dark") document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.removeAttribute("data-theme");
+        localStorage.setItem("veriscribe_theme", next);
+        sync();
+      });
+    })();
+  </script>
+</body>
+</html>

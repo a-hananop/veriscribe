@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">VERISCRIBE Architecture Diagram</title>
+  <desc id="desc">Single-stage chest X-ray report generation framework combining frozen RAD-DINO visual features, honest predicted KG head, FAISS case-retrieval memory, and evidence-gated decoding.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5B54A6" />
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" />
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C93B3B" />
+    </marker>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5B54A6" />
+      <stop offset="100%" stop-color="#766EC8" />
+    </linearGradient>
+    <filter id="softShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1E1B4B" flood-opacity="0.08" />
+    </filter>
+    <style>
+      .bg { fill: #F8F9FC; }
+      .card { fill: #FFFFFF; stroke: #D8DCE8; stroke-width: 1.5; rx: 12; }
+      .card-accent { fill: #F3F2FC; stroke: #5B54A6; stroke-width: 1.8; rx: 12; }
+      .card-warn { fill: #FEF2F2; stroke: #DC2626; stroke-width: 1.6; rx: 12; }
+      .card-teal { fill: #F0FDF9; stroke: #0F766E; stroke-width: 1.6; rx: 12; }
+      .card-amber { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.6; rx: 12; }
+      .card-dark { fill: #1E1B4B; stroke: #5B54A6; stroke-width: 1.8; rx: 14; }
+      .title { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #1E1B4B; }
+      .subtitle { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 12.5px; fill: #475569; }
+      .box-title { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #1E293B; }
+      .box-title-w { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #FFFFFF; }
+      .box-sub { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 11px; fill: #475569; }
+      .box-sub-w { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 11px; fill: #DDD6FE; }
+      .tag { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.4px; }
+      .mono { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 11.2px; fill: #1E1B4B; }
+      .mono-red { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 11px; fill: #991B1B; }
+      .mono-teal { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 11px; fill: #115E59; }
+      .mono-amber { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 11px; fill: #92400E; }
+      .edge { stroke: #5B54A6; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .edge-muted { stroke: #64748B; stroke-width: 1.6; stroke-dasharray: 5 4; fill: none; marker-end: url(#arrow-muted); }
+      .edge-red { stroke: #C93B3B; stroke-width: 1.8; fill: none; marker-end: url(#arrow-red); }
+      .pill { rx: 9; }
+    </style>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect class="bg" x="0" y="0" width="1120" height="560" rx="16" />
+
+  <!-- Header -->
+  <text class="title" x="34" y="40">VERISCRIBE Framework Architecture</text>
+  <text class="subtitle" x="34" y="60">Single-stage evidence-gated radiology report generation — zero G_gt leakage at inference</text>
+  <rect x="864" y="22" width="224" height="28" rx="14" fill="#FEF2F2" stroke="#DC2626" stroke-width="1" />
+  <text class="tag" x="976" y="40" text-anchor="middle" fill="#B91C1C">RESEARCH PROTOTYPE • NOT CLINICAL</text>
+
+  <!-- 1. Input Frontal X-ray -->
+  <g filter="url(#softShadow)">
+    <rect class="card" x="30" y="195" width="128" height="128" />
+    <!-- Stylized chest X-ray icon -->
+    <rect x="52" y="213" width="84" height="68" rx="8" fill="#0F172A" />
+    <path d="M94 222 L94 272" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+    <path d="M74 232 Q88 228 91 250 Q88 267 70 264 Q64 252 74 232 Z" fill="#334155" stroke="#94A3B8" stroke-width="1" />
+    <path d="M114 232 Q100 228 97 250 Q100 267 118 264 Q124 252 114 232 Z" fill="#334155" stroke="#94A3B8" stroke-width="1" />
+    <text class="box-title" x="94" y="298" text-anchor="middle">Frontal X-Ray</text>
+    <text class="box-sub" x="94" y="313" text-anchor="middle">Input image x (PA/AP)</text>
+  </g>
+
+  <!-- 2. Frozen RAD-DINO -->
+  <g filter="url(#softShadow)">
+    <rect class="card-accent" x="196" y="185" width="156" height="148" />
+    <rect class="pill" x="210" y="197" width="66" height="18" fill="#5B54A6" />
+    <text class="tag" x="243" y="210" text-anchor="middle" fill="#FFFFFF">FROZEN</text>
+    <text class="box-title" x="274" y="242" text-anchor="middle">RAD-DINO</text>
+    <text class="box-sub" x="274" y="259" text-anchor="middle">microsoft/rad-dino</text>
+    <line x1="214" y1="274" x2="334" y2="274" stroke="#C7D2FE" stroke-width="1" />
+    <text class="mono" x="274" y="293" text-anchor="middle">Patches [P, D_v]</text>
+    <text class="mono" x="274" y="313" text-anchor="middle">Pooled h(x) [D_v]</text>
+  </g>
+
+  <!-- Branch 1 (Top): Visual Projector -->
+  <g filter="url(#softShadow)">
+    <rect class="card" x="408" y="96" width="236" height="92" />
+    <rect class="pill" x="422" y="108" width="90" height="18" fill="#E0E7FF" />
+    <text class="tag" x="467" y="121" text-anchor="middle" fill="#3730A3">TRAINABLE</text>
+    <text class="box-title" x="422" y="148">Visual Projector</text>
+    <text class="box-sub" x="422" y="164">Cross-attention (Q learnable queries)</text>
+    <text class="mono" x="422" y="179">Patches → [Q, D_dec] prefix</text>
+  </g>
+
+  <!-- Branch 2 (Middle): Part B Honest KG Head -->
+  <g filter="url(#softShadow)">
+    <rect class="card-teal" x="408" y="212" width="236" height="118" />
+    <rect class="pill" x="422" y="224" width="128" height="18" fill="#0F766E" />
+    <text class="tag" x="486" y="237" text-anchor="middle" fill="#FFFFFF">PART B • HONEST KG</text>
+    <text class="box-title" x="422" y="264">KG Prediction Head f_φ(x)</text>
+    <text class="mono-teal" x="422" y="282">G_pred = σ(f_φ(h(x)))</text>
+    <text class="box-sub" x="422" y="299">Multi-label BCE vs G_gt (train only)</text>
+    <text class="box-sub" x="422" y="315">Top-N RadGraph vocab → [K_g, D_dec]</text>
+  </g>
+
+  <!-- Ground-truth G_gt (training target only!) -->
+  <g>
+    <rect x="422" y="352" width="208" height="44" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.3" stroke-dasharray="4 3" />
+    <text class="box-sub" x="526" y="370" text-anchor="middle" font-weight="700" fill="#334155">G_gt (RadGraph target ONLY)</text>
+    <text class="box-sub" x="526" y="386" text-anchor="middle" fill="#64748B">L_KG = BCE(G_pred, G_gt) • Never input!</text>
+  </g>
+
+  <!-- Branch 3 (Bottom): Part C Case-Retrieval Memory -->
+  <g filter="url(#softShadow)">
+    <rect class="card-amber" x="408" y="418" width="236" height="114" />
+    <rect class="pill" x="422" y="430" width="142" height="18" fill="#B45309" />
+    <text class="tag" x="493" y="443" text-anchor="middle" fill="#FFFFFF">PART C • RETRIEVAL</text>
+    <text class="box-title" x="422" y="470">FAISS Memory Store</text>
+    <text class="mono-amber" x="422" y="488">w_i = softmax(cos(h, h_i)/τ)</text>
+    <text class="mono-amber" x="422" y="505">M(x) = Σ w_i · e_i  (top-k)</text>
+    <text class="box-sub" x="422" y="521">LOO in train • Patient-excl. in eval</text>
+  </g>
+
+  <!-- 3. Decoder + LoRA -->
+  <g filter="url(#softShadow)">
+    <rect class="card-dark" x="706" y="136" width="190" height="236" />
+    <rect class="pill" x="722" y="150" width="102" height="18" fill="#766EC8" />
+    <text class="tag" x="773" y="163" text-anchor="middle" fill="#FFFFFF">LORA r=16, α=32</text>
+    <text class="box-title-w" x="801" y="196" text-anchor="middle">LLM Decoder</text>
+    <text class="box-sub-w" x="801" y="214" text-anchor="middle">MedGemma-4B (primary)</text>
+    <text class="box-sub-w" x="801" y="230" text-anchor="middle">Phi-3-mini (fallback/P0/P5)</text>
+    <line x1="726" y1="246" x2="876" y2="246" stroke="#4C1D95" stroke-width="1" />
+    <text class="box-sub-w" x="801" y="268" text-anchor="middle">Concatenated Prefix:</text>
+    <rect x="724" y="279" width="154" height="26" rx="6" fill="#312E81" />
+    <text class="mono" x="801" y="296" text-anchor="middle" fill="#E0E7FF">[Vis | KG | Mem | Prompt]</text>
+    <text class="box-sub-w" x="801" y="330" text-anchor="middle">Outputs token logits z_t</text>
+    <text class="box-sub-w" x="801" y="346" text-anchor="middle">→ Cross-Entropy L_CE</text>
+  </g>
+
+  <!-- 4. Part A: Evidence-Gated Decoding -->
+  <g filter="url(#softShadow)">
+    <rect class="card-warn" x="934" y="136" width="156" height="190" />
+    <rect class="pill" x="948" y="148" width="126" height="18" fill="#DC2626" />
+    <text class="tag" x="1011" y="161" text-anchor="middle" fill="#FFFFFF">PART A • GATE</text>
+    <text class="box-title" x="1012" y="188" text-anchor="middle">Evidence Gate g</text>
+    <text class="mono-red" x="1012" y="209" text-anchor="middle">g = 0 (no prior):</text>
+    <text class="box-sub" x="1012" y="225" text-anchor="middle">mask W → −∞ + L_cmp</text>
+    <line x1="952" y1="239" x2="1072" y2="239" stroke="#FECACA" stroke-width="1" />
+    <text class="mono-teal" x="1012" y="258" text-anchor="middle">g = 1 (prior given):</text>
+    <text class="box-sub" x="1012" y="274" text-anchor="middle">comparison W allowed</text>
+    <line x1="952" y1="288" x2="1072" y2="288" stroke="#FECACA" stroke-width="1" />
+    <text class="box-sub" x="1012" y="308" text-anchor="middle" font-weight="600">Prefix-aware phrase mask</text>
+  </g>
+
+  <!-- 5. Output Report -->
+  <g filter="url(#softShadow)">
+    <rect class="card" x="934" y="352" width="156" height="90" />
+    <text class="box-title" x="1012" y="381" text-anchor="middle">Generated Report</text>
+    <text class="box-sub" x="1012" y="399" text-anchor="middle">Findings + Impression</text>
+    <text class="box-sub" x="1012" y="416" text-anchor="middle" fill="#5B54A6" font-weight="700">+ Entities + Top-k Cases</text>
+    <text class="box-sub" x="1012" y="431" text-anchor="middle">+ UCR Flag (g=0)</text>
+  </g>
+
+  <!-- Unified Loss Bar (Bottom Right) -->
+  <g filter="url(#softShadow)">
+    <rect x="688" y="468" width="402" height="64" rx="12" fill="#FFFFFF" stroke="#5B54A6" stroke-width="1.6" />
+    <text class="tag" x="706" y="489" fill="#5B54A6">UNIFIED SINGLE-STAGE LOSS (NO CURRICULUM)</text>
+    <text class="mono" x="706" y="514" font-weight="700">L = L_CE + λ_c · (1 − g) · L_cmp + λ_k · L_KG</text>
+  </g>
+
+  <!-- Edges -->
+  <path class="edge" d="M 158 259 L 196 259" />
+  <!-- RAD-DINO patches -> Visual Projector -->
+  <path class="edge" d="M 352 225 C 380 225, 376 142, 408 142" />
+  <!-- RAD-DINO pooled -> KG Head -->
+  <path class="edge" d="M 352 271 L 408 271" />
+  <!-- RAD-DINO pooled -> Retrieval -->
+  <path class="edge" d="M 352 308 C 382 308, 374 475, 408 475" />
+  <!-- G_gt dashed target -> KG Head -->
+  <path class="edge-muted" d="M 526 352 L 526 330" />
+  <!-- Visual Projector -> Decoder -->
+  <path class="edge" d="M 644 142 C 676 142, 672 195, 706 195" />
+  <!-- KG Head -> Decoder -->
+  <path class="edge" d="M 644 271 L 706 271" />
+  <!-- Retrieval -> Decoder -->
+  <path class="edge" d="M 644 475 C 680 475, 674 335, 706 335" />
+  <!-- Decoder -> Gate -->
+  <path class="edge-red" d="M 896 232 L 934 232" />
+  <!-- Gate -> Output -->
+  <path class="edge" d="M 1012 326 L 1012 352" />
+</svg>

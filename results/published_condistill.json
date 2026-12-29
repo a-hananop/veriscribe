@@ -1,0 +1,69 @@
+{
+  "label": "published in the ConDistill paper (not measured by us)",
+  "source": "Song, Shen, Vong. ConDistill. EMNLP 2026 Main Conf., pp. 21617-21630",
+  "setup": {
+    "params": "3B",
+    "encoder": "RAD-DINO (frozen)",
+    "decoder": "Phi-3 + LoRA rank 16",
+    "train_studies": 222758,
+    "test_studies": 3269,
+    "optimizer": "AdamW",
+    "batch_size": 64,
+    "epochs_per_stage": 5,
+    "gpu": "1x NVIDIA A40"
+  },
+  "mimic_cxr_chexbert_f1": {
+    "R2Gen": 0.300,
+    "RGRG": 0.468,
+    "PromptMRG": 0.505,
+    "MLRG": 0.515,
+    "MAIRA-1": 0.553,
+    "LLM-RG4": 0.588,
+    "S2D-Align": 0.608,
+    "ConDistill": 0.619
+  },
+  "ablation_f1": {
+    "Base": 0.468,
+    "PCC_only": 0.473,
+    "ACSD_no_memory": 0.381,
+    "ACSD_no_router": 0.384,
+    "ConDistill": 0.619,
+    "Teacher_uses_GT_derived_KG": 0.650
+  },
+  "pcc_stage_f1": [0.468, 0.486, 0.598, 0.619],
+  "comparison_word_rates_percent": {
+    "prior": {
+      "ground_truth": 16.2,
+      "BASE": 31.8,
+      "LLM-RG4": 23.5,
+      "ConDistill": 6.2
+    },
+    "unchanged": {
+      "ground_truth": 25.8,
+      "BASE": 50.6,
+      "LLM-RG4": 37.2,
+      "ConDistill": 10.0
+    }
+  },
+  "mimic_rg4_f1": {
+    "ConDistill": {
+      "SN": 0.654,
+      "SW": 0.641,
+      "MN": 0.633,
+      "MW": 0.624
+    },
+    "LLM-RG4": {
+      "SN": 0.609,
+      "SW": 0.610,
+      "MN": 0.559,
+      "MW": 0.563
+    }
+  },
+  "cxr_pro_prior_filtered": {
+    "ConDistill": {
+      "BLEU4": 0.091,
+      "F1": 0.352
+    }
+  },
+  "main_table_bleu4": 0.154
+}

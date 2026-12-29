@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERISCRIBE — Generate Report</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="disclaimer-banner" role="note">
+    Research prototype only — NOT for clinical use. No fake or demo outputs are served.
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand" aria-label="VERISCRIBE home">
+        <span class="brand-mark">V</span>
+        <span>VERISCRIBE</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="active">Generate</a>
+        <a href="results.html">Results</a>
+        <a href="method.html">Method</a>
+      </nav>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode">Dark mode</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Evidence-Gated Chest X-Ray Report Generation</h1>
+      <p>
+        Upload a frontal chest X-ray to run inference against a live VERISCRIBE FastAPI server loaded with real trained checkpoints.
+        Unsupported comparison terms are highlighted in <strong style="color:var(--danger);">red</strong> when no prior study is provided (<code>g = 0</code>).
+      </p>
+    </div>
+
+    <div id="apiStatus" class="alert alert-info" role="status">Checking backend API status…</div>
+    <div id="errorBanner" class="alert alert-danger hidden" role="alert"></div>
+
+    <div class="grid-2">
+      <!-- Input Panel -->
+      <section class="card" aria-labelledby="inputTitle">
+        <h2 id="inputTitle">1. Input Study &amp; Gate Settings</h2>
+
+        <div class="field" style="margin-top:0.2rem;">
+          <label for="apiUrlInput">FastAPI Backend URL (Colab tunnel or local server)</label>
+          <div style="display:flex; gap:0.5rem;">
+            <input id="apiUrlInput" type="url" value="http://localhost:8000" placeholder="http://localhost:8000" />
+            <button id="checkApiBtn" class="btn btn-secondary" type="button">Check</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fileInput">Frontal Chest X-Ray (PNG / JPG / WEBP)</label>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop X-ray image or press Enter to browse">
+            <div id="dropPrompt">
+              <strong>Drag &amp; drop an X-ray image here</strong><br />
+              <span class="muted">or click to choose a file (processed in memory only, never saved)</span>
+            </div>
+            <img id="previewImg" class="preview hidden" alt="Uploaded chest X-ray preview" />
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Prior study available (<code>g</code>)</strong><br />
+            <span id="gateDesc" class="muted">g = 0 — Comparison words blocked &amp; flagged unsupported</span>
+          </div>
+          <input id="gateToggle" type="checkbox" aria-label="Prior study available gate toggle" />
+        </div>
+
+        <div id="priorField" class="field hidden">
+          <label for="priorReportInput">Optional prior report text (used only when <code>g = 1</code>)</label>
+          <textarea id="priorReportInput" placeholder="Paste prior findings/impression summary…"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="conditionSelect">Model Condition</label>
+          <select id="conditionSelect">
+            <option value="C5" selected>C5 — Full VERISCRIBE (prior-free + gate + KG + retrieval)</option>
+            <option value="C0">C0 — Reference baseline (original reports)</option>
+            <option value="P5">P5 — Full VERISCRIBE (Phi-3 backbone)</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button id="generateBtn" class="btn btn-primary" type="button">
+            <span>Generate Report</span>
+          </button>
+          <button id="compareBtn" class="btn btn-secondary" type="button">
+            Compare C0 vs C5
+          </button>
+        </div>
+      </section>
+
+      <!-- Output Panel -->
+      <section class="card" aria-labelledby="outputTitle">
+        <div class="flex-between">
+          <h2 id="outputTitle" style="margin:0;">2. Generated Output</h2>
+          <div style="display:flex; gap:0.45rem; align-items:center;">
+            <span id="ucrBadge" class="badge badge-neutral">UCR: —</span>
+            <span id="latencyBadge" class="badge badge-neutral">— ms</span>
+            <button id="copyBtn" class="btn btn-secondary" type="button" style="padding:0.32rem 0.65rem; font-size:0.8rem;" disabled>Copy</button>
+          </div>
+        </div>
+
+        <div id="fallbackNote" class="alert alert-warn hidden mt-2" style="margin-bottom:0.6rem;"></div>
+
+        <h3>Radiology Report</h3>
+        <div id="reportOutput" class="report-box muted">
+          No report generated yet. Connect a running FastAPI server with real trained checkpoints, upload a frontal X-ray, and click Generate.
+        </div>
+
+        <h3>Comparison Terms Detected</h3>
+        <div id="cmpWordsContainer" class="chips">
+          <span class="muted">None evaluated yet.</span>
+        </div>
+
+        <h3>Predicted Entities (<code>G_pred = f_φ(x)</code>)</h3>
+        <div id="entityChips" class="chips">
+          <span class="muted">Available on KG-enabled conditions (C3, C5, P5).</span>
+        </div>
+
+        <h3>Top-k Retrieved Training Cases</h3>
+        <div id="retrievedList" class="case-list">
+          <span class="muted">Available on retrieval-enabled conditions (C4, C5, P5).</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Side-by-side C0 vs C5 Comparison -->
+    <section id="compareSection" class="card mt-3 hidden" aria-labelledby="compareTitle">
+      <h2 id="compareTitle">Side-by-Side Comparison: Baseline (C0) vs VERISCRIBE (C5)</h2>
+      <div class="grid-2 mt-1">
+        <div>
+          <div class="flex-between">
+            <strong>Baseline C0 (original reports)</strong>
+            <span id="c0UcrBadge" class="badge badge-neutral">UCR: —</span>
+          </div>
+          <div id="c0ReportBox" class="report-box mt-1"></div>
+        </div>
+        <div>
+          <div class="flex-between">
+            <strong>VERISCRIBE C5 (evidence-gated)</strong>
+            <span id="c5UcrBadge" class="badge badge-neutral">UCR: —</span>
+          </div>
+          <div id="c5ReportBox" class="report-box mt-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    VERISCRIBE Research Prototype — Not for clinical diagnosis or patient care. Do not upload identifiable patient data to public endpoints.
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

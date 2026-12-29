@@ -1,0 +1,13 @@
+unchanged
+improved
+worsened
+resolved
+stable
+persistent
+interval
+prior
+previous
+again
+compared with
+compared to
+since

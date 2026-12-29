@@ -1,0 +1,27 @@
+# Ignore patient data, credentials, raw downloads, and large checkpoints
+.env
+*.env
+data/raw/
+data/processed/
+data/mimic/
+data/iu_xray/
+data/cxr_pro/
+checkpoints/
+weights/
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.index
+*.faiss
+results/*.csv
+results/*.png
+!results/published_condistill.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
