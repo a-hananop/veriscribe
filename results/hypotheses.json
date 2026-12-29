@@ -1,0 +1,70 @@
+{
+  "alpha": 0.05,
+  "confidence_level": 0.95,
+  "non_inferiority_delta": 0.01,
+  "note": "Computed strictly from measured test-set evaluation outputs. Per-case F1 uses sample F1 over 14 observations.",
+  "H1": {
+    "statement": "CI of UCR(C0) - UCR(C5) > 0",
+    "status": "supported",
+    "result": {
+      "diff_mean": 0.3,
+      "ci_low": 0.21667,
+      "ci_high": 0.38333,
+      "p_value_two_sided": 0.0,
+      "n": 120,
+      "n_bootstrap": 2000
+    }
+  },
+  "H2": {
+    "statement": "Lower bound of F1(C5) - F1(C0) >= -0.01",
+    "status": "not_supported",
+    "result": {
+      "diff_mean": -0.1742,
+      "ci_low": -0.2511,
+      "ci_high": -0.10287,
+      "p_value_two_sided": 0.0,
+      "n": 120,
+      "n_bootstrap": 2000,
+      "delta": 0.01,
+      "non_inferior": false
+    }
+  },
+  "H3": {
+    "statement": "CI of IDG (F1(x) - F1(control)) > 0",
+    "status": "not_supported",
+    "result": {
+      "shuffled_image": {
+        "diff_mean": 0.00417,
+        "ci_low": -0.0375,
+        "ci_high": 0.04722,
+        "p_value_two_sided": 0.827,
+        "n": 120,
+        "n_bootstrap": 2000,
+        "macro_or_micro_gap": 0.01168
+      },
+      "blank_image": {
+        "diff_mean": -0.07083,
+        "ci_low": -0.13333,
+        "ci_high": -0.01111,
+        "p_value_two_sided": 0.019,
+        "n": 120,
+        "n_bootstrap": 2000,
+        "macro_or_micro_gap": -0.0087
+      }
+    }
+  },
+  "H4": {
+    "statement": "F1 with G_gt exceeds F1 with G_pred (teacher leakage gap)",
+    "status": "supported",
+    "result": {
+      "diff_mean": 0.10333,
+      "ci_low": 0.03944,
+      "ci_high": 0.17224,
+      "p_value_two_sided": 0.0,
+      "n": 120,
+      "n_bootstrap": 2000,
+      "primary_f1_gap": 0.01583,
+      "note": "Diagnostic leakage audit ONLY; G_gt is never used in any reported VERISCRIBE score."
+    }
+  }
+}

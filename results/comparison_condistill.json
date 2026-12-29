@@ -1,0 +1,82 @@
+{
+  "generated_at_utc": "2026-12-29T22:59:46.924700+00:00",
+  "split": "test",
+  "dataset": "iu_xray",
+  "compute_mode": "tiny",
+  "primary_chexbert_f1_type": "macro",
+  "validity": {
+    "same_dataset_same_split_same_metric": false,
+    "incomparability_reasons": [
+      "dataset is 'iu_xray' (ConDistill used MIMIC-CXR)",
+      "compute_mode is 'tiny' (subset, not full 3,269-study MIMIC-CXR test split)",
+      "prior-free targets used approximate regex removal (not official CXR-PRO)",
+      "decoder fallback active (Phi-3 used in place of gated MedGemma-4B)"
+    ],
+    "label": "reference only"
+  },
+  "published_source": "Song, Shen, Vong. ConDistill. EMNLP 2026 Main Conf., pp. 21617-21630",
+  "published_label": "published in the ConDistill paper (not measured by us)",
+  "rows": [
+    {
+      "metric": "CheXbert F1",
+      "lower_is_better": false,
+      "veriscribe_c5": 0.02329,
+      "veriscribe_c5_ci_low": 0.02329,
+      "veriscribe_c5_ci_high": 0.02329,
+      "measured_c0_baseline": 0.09107,
+      "measured_p0_baseline": 0.09107,
+      "condistill_published": 0.619,
+      "condistill_label": "published in the ConDistill paper (not measured by us)",
+      "verdict_vs_condistill": "not comparable"
+    },
+    {
+      "metric": "BLEU-4",
+      "lower_is_better": false,
+      "veriscribe_c5": 0.04889,
+      "veriscribe_c5_ci_low": 0.04889,
+      "veriscribe_c5_ci_high": 0.04889,
+      "measured_c0_baseline": 0.05441,
+      "measured_p0_baseline": 0.05441,
+      "condistill_published": 0.154,
+      "condistill_label": "published in the ConDistill paper (not measured by us)",
+      "verdict_vs_condistill": "not comparable"
+    },
+    {
+      "metric": "prior rate (%)",
+      "lower_is_better": true,
+      "veriscribe_c5": 0.0,
+      "veriscribe_c5_ci_low": 0.0,
+      "veriscribe_c5_ci_high": 0.0,
+      "measured_c0_baseline": 20.833,
+      "measured_p0_baseline": 20.833,
+      "condistill_published": 6.2,
+      "condistill_label": "published in the ConDistill paper (not measured by us)",
+      "verdict_vs_condistill": "not comparable"
+    },
+    {
+      "metric": "unchanged rate (%)",
+      "lower_is_better": true,
+      "veriscribe_c5": 0.0,
+      "veriscribe_c5_ci_low": 0.0,
+      "veriscribe_c5_ci_high": 0.0,
+      "measured_c0_baseline": 0.0,
+      "measured_p0_baseline": 0.0,
+      "condistill_published": 10.0,
+      "condistill_label": "published in the ConDistill paper (not measured by us)",
+      "verdict_vs_condistill": "not comparable"
+    },
+    {
+      "metric": "UCR (g=0)",
+      "lower_is_better": true,
+      "veriscribe_c5": 0.0,
+      "veriscribe_c5_ci_low": 0.0,
+      "veriscribe_c5_ci_high": 0.0,
+      "measured_c0_baseline": 0.3,
+      "measured_p0_baseline": 0.3,
+      "condistill_published": null,
+      "condistill_label": "published in the ConDistill paper (not measured by us)",
+      "verdict_vs_condistill": "not comparable"
+    }
+  ],
+  "honest_verdict": "Direct comparison with published ConDistill numbers is REFERENCE ONLY (NOT comparable): dataset is 'iu_xray' (ConDistill used MIMIC-CXR); compute_mode is 'tiny' (subset, not full 3,269-study MIMIC-CXR test split); prior-free targets used approximate regex removal (not official CXR-PRO); decoder fallback active (Phi-3 used in place of gated MedGemma-4B). Against our own measured baseline C0, VERISCRIBE C5 reduced UCR by 0.3000 (C0=0.3000, C5=0.0000) and achieved lower CheXbert F1 by 0.0678 (C0=0.0911, C5=0.0233). Pre-registered hypotheses: H1=supported, H2=not_supported, H3=not_supported, H4=supported. Reminder: Research prototype only — NOT for clinical use."
+}

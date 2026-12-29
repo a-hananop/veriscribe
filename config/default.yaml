@@ -169,7 +169,7 @@ tuning_grid:
   lambda_k: [0.1, 1.0]
 
 generation:
-  num_beams: 3
+  num_beams: 1                        # greedy decoding for T4 speed & consistency (set 3 for full A100/A40 runs)
   length_penalty: 1.0
   repetition_penalty: 1.05
   do_sample: false
