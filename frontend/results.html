@@ -21,6 +21,7 @@
       <nav class="nav" aria-label="Primary">
         <a href="index.html">Generate</a>
         <a href="results.html" class="active">Results</a>
+        <a href="comparison.html">vs ConDistill</a>
         <a href="method.html">Method</a>
       </nav>
       <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode">Dark mode</button>
@@ -119,7 +120,10 @@
     <section class="card mt-3">
       <div class="flex-between">
         <h2 style="margin:0;">VERISCRIBE (measured) vs ConDistill (published*)</h2>
-        <span id="compValidityBadge" class="badge badge-neutral">Reference Only</span>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <span id="compValidityBadge" class="badge badge-neutral">Reference Only</span>
+          <a href="comparison.html" class="btn btn-primary" style="padding:0.35rem 0.78rem; font-size:0.82rem;">Open Full Visual Comparison →</a>
+        </div>
       </div>
       <p class="muted" style="margin:0.35rem 0 0.85rem;">
         *Published in the ConDistill paper — <strong>not measured by us</strong>:

@@ -20,6 +20,7 @@
       <nav class="nav" aria-label="Primary">
         <a href="index.html" class="active">Generate</a>
         <a href="results.html">Results</a>
+        <a href="comparison.html">vs ConDistill</a>
         <a href="method.html">Method</a>
       </nav>
       <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode">Dark mode</button>
@@ -61,6 +62,9 @@
             <img id="previewImg" class="preview hidden" alt="Uploaded chest X-ray preview" />
             <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
           </div>
+          <div class="muted" style="font-size:0.77rem; margin-top:0.35rem;">
+            <strong>Scope note:</strong> Model is trained on <strong>frontal (PA/AP) chest X-rays only</strong>. Lateral views and non-frontal images are out-of-distribution and are not view-classified.
+          </div>
         </div>
 
         <div class="toggle-row">
@@ -99,7 +103,8 @@
       <section class="card" aria-labelledby="outputTitle">
         <div class="flex-between">
           <h2 id="outputTitle" style="margin:0;">2. Generated Output</h2>
-          <div style="display:flex; gap:0.45rem; align-items:center;">
+          <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+            <span id="outputCondBadge" class="badge badge-accent">Model: —</span>
             <span id="ucrBadge" class="badge badge-neutral">UCR: —</span>
             <span id="latencyBadge" class="badge badge-neutral">— ms</span>
             <button id="copyBtn" class="btn btn-secondary" type="button" style="padding:0.32rem 0.65rem; font-size:0.8rem;" disabled>Copy</button>
@@ -108,10 +113,21 @@
 
         <div id="fallbackNote" class="alert alert-warn hidden mt-2" style="margin-bottom:0.6rem;"></div>
 
-        <h3>Radiology Report</h3>
+        <h3>Image Caption</h3>
+        <div id="captionOutput" class="caption-box muted">
+          <div class="caption-label">Concise Visual Summary</div>
+          <div>A concise single-line caption derived strictly from the model's generated report will appear here.</div>
+        </div>
+
+        <h3>Structured Radiology Report</h3>
         <div id="reportOutput" class="report-box muted">
           No report generated yet. Connect a running FastAPI server with real trained checkpoints, upload a frontal X-ray, and click Generate.
         </div>
+        <div id="trimNote" class="trim-note hidden"></div>
+        <details id="rawOutputDetails" class="raw-details hidden">
+          <summary>View raw verbatim model output</summary>
+          <div id="rawOutputText" class="raw-pre"></div>
+        </details>
 
         <h3>Comparison Terms Detected</h3>
         <div id="cmpWordsContainer" class="chips">
@@ -134,19 +150,19 @@
     <section id="compareSection" class="card mt-3 hidden" aria-labelledby="compareTitle">
       <h2 id="compareTitle">Side-by-Side Comparison: Baseline (C0) vs VERISCRIBE (C5)</h2>
       <div class="grid-2 mt-1">
-        <div>
+        <div class="compare-card">
           <div class="flex-between">
             <strong>Baseline C0 (original reports)</strong>
             <span id="c0UcrBadge" class="badge badge-neutral">UCR: —</span>
           </div>
-          <div id="c0ReportBox" class="report-box mt-1"></div>
+          <div id="c0ReportBox" class="mt-1"></div>
         </div>
-        <div>
+        <div class="compare-card">
           <div class="flex-between">
             <strong>VERISCRIBE C5 (evidence-gated)</strong>
             <span id="c5UcrBadge" class="badge badge-neutral">UCR: —</span>
           </div>
-          <div id="c5ReportBox" class="report-box mt-1"></div>
+          <div id="c5ReportBox" class="mt-1"></div>
         </div>
       </div>
     </section>

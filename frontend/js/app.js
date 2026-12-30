@@ -24,10 +24,15 @@
   const compareBtn = document.getElementById("compareBtn");
   const copyBtn = document.getElementById("copyBtn");
 
+  const outputCondBadge = document.getElementById("outputCondBadge");
   const ucrBadge = document.getElementById("ucrBadge");
   const latencyBadge = document.getElementById("latencyBadge");
   const fallbackNote = document.getElementById("fallbackNote");
+  const captionOutput = document.getElementById("captionOutput");
   const reportOutput = document.getElementById("reportOutput");
+  const trimNote = document.getElementById("trimNote");
+  const rawOutputDetails = document.getElementById("rawOutputDetails");
+  const rawOutputText = document.getElementById("rawOutputText");
   const cmpWordsContainer = document.getElementById("cmpWordsContainer");
   const entityChips = document.getElementById("entityChips");
   const retrievedList = document.getElementById("retrievedList");
@@ -214,12 +219,267 @@
     }
   }
 
+  function escapeRegex(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function highlightByWords(text, words, gate) {
+    const raw = String(text || "");
+    if (!words || words.length === 0) {
+      return escapeHtml(raw);
+    }
+    const ordered = [...new Set(words.map((w) => String(w).trim()).filter(Boolean))]
+      .sort((a, b) => b.length - a.length)
+      .map((w) => w.split(/\s+/).map(escapeRegex).join("\\s+"));
+    if (ordered.length === 0) return escapeHtml(raw);
+
+    const rx = new RegExp(`(?<!\\w)(?:${ordered.join("|")})(?!\\w)`, "gi");
+    const cls = gate === 0 ? "cmp-unsupported" : "cmp-allowed";
+    const title = gate === 0 ? "Unsupported comparison claim (g=0)" : "Allowed comparison claim (g=1)";
+    let html = "";
+    let cursor = 0;
+    let m;
+    while ((m = rx.exec(raw)) !== null) {
+      html += escapeHtml(raw.slice(cursor, m.index));
+      html += `<mark class="${cls}" title="${title}">${escapeHtml(m[0])}</mark>`;
+      cursor = m.index + m[0].length;
+    }
+    html += escapeHtml(raw.slice(cursor));
+    return html;
+  }
+
+  function toSentenceCase(text) {
+    const trimmed = String(text || "").trim().replace(/\s+/g, " ");
+    if (!trimmed) return "";
+    // Capitalize first letter after sentence boundaries
+    return trimmed
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => {
+        const clean = s.trim();
+        if (!clean) return "";
+        return clean.charAt(0).toUpperCase() + clean.slice(1);
+      })
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  function splitIntoCleanSentences(text) {
+    const cleaned = String(text || "")
+      .replace(/(?:\.\s*){2,}/g, ". ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleaned) return [];
+    const parts = cleaned.split(/(?<=[.!?])\s+/);
+    const out = [];
+    for (const part of parts) {
+      const s = part.trim().replace(/^[\s.,;:-]+/, "");
+      if (!s || /^[.\s]+$/.test(s)) continue;
+      // Capitalize first character cleanly
+      out.push(s.charAt(0).toUpperCase() + s.slice(1));
+    }
+    return out;
+  }
+
+  function parseAndFormatReport(rawText) {
+    const original = String(rawText || "").trim();
+    if (!original) {
+      return {
+        caption: "No image caption generated.",
+        findingsSentences: [],
+        impressionSentences: [],
+        findingsPlain: "",
+        impressionPlain: "",
+        wasTrimmed: false,
+      };
+    }
+
+    // Detect repeated continuation loops (e.g. ". . . . impression: ... impression: ...")
+    let working = original.replace(/(?:\.\s*){2,}/g, " ||SPLIT|| ");
+    let wasTrimmed = false;
+
+    const firstImpIdx = working.search(/\bimpression\s*:/i);
+    const firstFindIdx = working.search(/\bfindings\s*:/i);
+
+    let findingsRaw = "";
+    let impressionRaw = "";
+
+    if (firstFindIdx !== -1 && (firstImpIdx === -1 || firstFindIdx < firstImpIdx)) {
+      const afterFind = working.slice(firstFindIdx).replace(/^findings\s*:\s*/i, "");
+      const nextImp = afterFind.search(/\bimpression\s*:/i);
+      const nextFind = afterFind.search(/\bfindings\s*:/i);
+      if (nextImp !== -1) {
+        findingsRaw = afterFind.slice(0, nextImp);
+        const afterImp = afterFind.slice(nextImp).replace(/^impression\s*:\s*/i, "");
+        // Cut off before any repeated second impression/findings block or ||SPLIT|| loop
+        const repeatMatch = afterImp.search(/\|\|SPLIT\|\||\bimpression\s*:|\bfindings\s*:/i);
+        if (repeatMatch !== -1) {
+          impressionRaw = afterImp.slice(0, repeatMatch);
+          wasTrimmed = true;
+        } else {
+          impressionRaw = afterImp;
+        }
+      } else if (nextFind !== -1) {
+        findingsRaw = afterFind.slice(0, nextFind);
+        wasTrimmed = true;
+      } else {
+        findingsRaw = afterFind;
+      }
+    } else if (firstImpIdx !== -1) {
+      const afterImp = working.slice(firstImpIdx).replace(/^impression\s*:\s*/i, "");
+      const repeatMatch = afterImp.search(/\|\|SPLIT\|\||\bimpression\s*:|\bfindings\s*:/i);
+      if (repeatMatch !== -1) {
+        impressionRaw = afterImp.slice(0, repeatMatch);
+        wasTrimmed = true;
+      } else {
+        impressionRaw = afterImp;
+      }
+    } else {
+      // Plain unstructured text fallback
+      const cut = working.indexOf("||SPLIT||");
+      if (cut !== -1) {
+        findingsRaw = working.slice(0, cut);
+        wasTrimmed = true;
+      } else {
+        findingsRaw = working;
+      }
+    }
+
+    // Remove residual delimiter markers
+    findingsRaw = findingsRaw.replace(/\|\|SPLIT\|\|/g, " ").trim();
+    impressionRaw = impressionRaw.replace(/\|\|SPLIT\|\|/g, " ").trim();
+
+    const dropTruncatedTail = (sentences) => {
+      if (sentences.length <= 1) return sentences;
+      const last = sentences[sentences.length - 1];
+      if (!/[.!?]$/.test(last) && last.split(/\s+/).length <= 8) {
+        wasTrimmed = true;
+        return sentences.slice(0, -1);
+      }
+      return sentences;
+    };
+
+    const ensurePeriod = (s) => (/[.!?]$/.test(s) ? s : `${s}.`);
+
+    let findingsSentences = dropTruncatedTail(splitIntoCleanSentences(findingsRaw));
+    let impressionSentences = dropTruncatedTail(splitIntoCleanSentences(impressionRaw));
+
+    findingsSentences = findingsSentences.map(ensurePeriod);
+    impressionSentences = impressionSentences.map(ensurePeriod);
+
+    const findingsPlain = findingsSentences.join(" ");
+    const impressionPlain = impressionSentences.join(" ");
+
+    // Build concise Image Caption strictly from the model's real output (zero invented findings or assumed view!)
+    let captionCore = impressionSentences[0] || findingsSentences[0] || toSentenceCase(original);
+    captionCore = ensurePeriod(captionCore.replace(/\.$/, ""));
+    const caption = `Chest X-ray summary: ${captionCore}`;
+
+    return {
+      caption,
+      findingsSentences,
+      impressionSentences,
+      findingsPlain,
+      impressionPlain,
+      wasTrimmed,
+    };
+  }
+
+  function renderStructuredReportHtml(parsed, foundWords, gate) {
+    const fHtml =
+      parsed.findingsSentences.length > 1
+        ? `<ul>${parsed.findingsSentences
+            .map((s) => `<li>${highlightByWords(s, foundWords, gate)}</li>`)
+            .join("")}</ul>`
+        : parsed.findingsSentences.length === 1
+        ? highlightByWords(parsed.findingsSentences[0], foundWords, gate)
+        : `<span class="muted">No separate findings section produced.</span>`;
+
+    const iHtml =
+      parsed.impressionSentences.length > 0
+        ? highlightByWords(parsed.impressionPlain, foundWords, gate)
+        : `<span class="muted">No separate impression section produced.</span>`;
+
+    return `
+      <div class="structured-report">
+        <div class="report-section">
+          <div class="report-section-title"><span>Findings</span></div>
+          <div class="report-section-body">${fHtml}</div>
+        </div>
+        <div class="report-section report-section-impression">
+          <div class="report-section-title"><span>Impression</span></div>
+          <div class="report-section-body">${iHtml}</div>
+        </div>
+      </div>`;
+  }
+
+  function buildCopyText(parsed) {
+    const parts = [`IMAGE CAPTION:\n${parsed.caption}`];
+    if (parsed.findingsPlain) parts.push(`FINDINGS:\n${parsed.findingsPlain}`);
+    if (parsed.impressionPlain) parts.push(`IMPRESSION:\n${parsed.impressionPlain}`);
+    return parts.join("\n\n");
+  }
+
+  let lastRenderedCondition = null;
+
+  conditionSelect.addEventListener("change", () => {
+    if (lastRenderedCondition && lastRenderedCondition !== conditionSelect.value && outputCondBadge) {
+      outputCondBadge.className = "badge badge-warn";
+      outputCondBadge.textContent = `Showing: ${lastRenderedCondition} (click Generate for ${conditionSelect.value})`;
+    }
+  });
+
   function renderSingleResult(data) {
-    lastPlainReport = data.report || "";
+    lastRenderedCondition = data.condition || null;
+    if (outputCondBadge) {
+      outputCondBadge.className = "badge badge-accent";
+    }
+    const found = data.comparison_words_found || [];
+    const parsed = parseAndFormatReport(data.report);
+
+    lastPlainReport = buildCopyText(parsed);
     copyBtn.disabled = !lastPlainReport;
 
-    reportOutput.classList.remove("muted");
-    reportOutput.innerHTML = highlightReport(data.report, data.comparison_spans, data.gate);
+    // Image caption (derived strictly from real decoder text + real per-image G_pred cues when present)
+    const topCues = (data.predicted_entities || [])
+      .slice(0, 3)
+      .map((e) => `${escapeHtml(e.entity)} (${Number(e.score).toFixed(2)})`);
+    const cuesLine =
+      topCues.length > 0
+        ? `<div class="muted" style="font-size:0.8rem; font-weight:500; margin-top:0.28rem;">Image-specific KG cues (<code>G_pred</code>): ${topCues.join(", ")}</div>`
+        : "";
+    const isTemplateImpression =
+      /^no acute cardiopulmonary abnormality\.?$/i.test(
+        (parsed.impressionSentences[0] || "").trim()
+      );
+    const tinyNote = isTemplateImpression
+      ? `<div class="muted" style="font-size:0.74rem; font-weight:400; margin-top:0.22rem; font-style:italic;">Tiny-mode decoder (400 samples, 2 epochs) frequently predicts this common IU X-Ray normal template; full-scale training improves narrative diversity.</div>`
+      : "";
+
+    captionOutput.classList.remove("muted");
+    captionOutput.innerHTML =
+      `<div class="caption-label">Concise Visual Summary (Derived from Output)</div>` +
+      `<div>${highlightByWords(parsed.caption, found, data.gate)}</div>` +
+      cuesLine +
+      tinyNote;
+
+    // Structured Findings + Impression
+    reportOutput.className = "";
+    reportOutput.innerHTML = renderStructuredReportHtml(parsed, found, data.gate);
+
+    // Honest continuation-loop trim note + verbatim raw toggle
+    if (parsed.wasTrimmed) {
+      trimNote.classList.remove("hidden");
+      trimNote.textContent =
+        "Note: Repeated continuation text from tiny-mode decoding was trimmed for readability. Expand below to view the verbatim raw output.";
+    } else {
+      trimNote.classList.add("hidden");
+    }
+    rawOutputDetails.classList.remove("hidden");
+    rawOutputText.innerHTML = highlightReport(data.report, data.comparison_spans, data.gate);
+
+    if (outputCondBadge) {
+      outputCondBadge.textContent = `Model: ${data.condition || "?"} (g=${data.gate})`;
+    }
     updateUcrBadge(ucrBadge, data.ucr_for_report, data.gate);
     latencyBadge.textContent = `${data.latency_ms} ms`;
 
@@ -233,7 +493,6 @@
 
     // Comparison words
     cmpWordsContainer.innerHTML = "";
-    const found = data.comparison_words_found || [];
     if (found.length === 0) {
       cmpWordsContainer.innerHTML = `<span class="badge badge-ok">None detected</span>`;
     } else {
@@ -331,16 +590,23 @@
       }
       renderSingleResult(data.veriscribe_C5);
       compareSection.classList.remove("hidden");
-      c0ReportBox.innerHTML = highlightReport(
-        data.baseline_C0.report,
-        data.baseline_C0.comparison_spans,
-        data.gate
-      );
-      c5ReportBox.innerHTML = highlightReport(
-        data.veriscribe_C5.report,
-        data.veriscribe_C5.comparison_spans,
-        data.gate
-      );
+
+      const renderCompareColumn = (boxEl, res) => {
+        const parsed = parseAndFormatReport(res.report);
+        const words = res.comparison_words_found || [];
+        boxEl.innerHTML =
+          `<div class="caption-box" style="margin-bottom:0.6rem; font-size:0.88rem;">` +
+          `<div class="caption-label">Image Caption</div>` +
+          `<div>${highlightByWords(parsed.caption, words, data.gate)}</div>` +
+          `</div>` +
+          renderStructuredReportHtml(parsed, words, data.gate) +
+          `<details class="raw-details"><summary>View raw output</summary>` +
+          `<div class="raw-pre">${highlightReport(res.report, res.comparison_spans, data.gate)}</div>` +
+          `</details>`;
+      };
+
+      renderCompareColumn(c0ReportBox, data.baseline_C0);
+      renderCompareColumn(c5ReportBox, data.veriscribe_C5);
       updateUcrBadge(c0UcrBadge, data.baseline_C0.ucr_for_report, data.gate);
       updateUcrBadge(c5UcrBadge, data.veriscribe_C5.ucr_for_report, data.gate);
     } catch (err) {

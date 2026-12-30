@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERISCRIBE vs ConDistill — Paper Comparison</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="disclaimer-banner" role="note">
+    Research prototype only — NOT for clinical use. VERISCRIBE values are measured from <code>results/*.json</code>; ConDistill values are <strong>published in the ConDistill paper (not measured by us)</strong>.
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand" aria-label="VERISCRIBE home">
+        <span class="brand-mark">V</span>
+        <span>VERISCRIBE</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html">Generate</a>
+        <a href="results.html">Results</a>
+        <a href="comparison.html" class="active">vs ConDistill</a>
+        <a href="method.html">Method</a>
+      </nav>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode">Dark mode</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="flex-between page-header">
+      <div>
+        <h1>VERISCRIBE vs. ConDistill — Research Paper Comparison</h1>
+        <p>
+          Visual side-by-side comparison of our measured <strong>VERISCRIBE</strong> results against the published baseline paper
+          <strong id="pubSourceHeading">ConDistill (Song, Shen, Vong — EMNLP 2026)</strong>.
+          Highlights real verified improvements while keeping cross-dataset accuracy strictly labeled <em>reference only</em>.
+        </p>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <span id="compSourceBadge" class="badge badge-neutral">Loading…</span>
+      </div>
+    </div>
+
+    <!-- Data source selector bar -->
+    <div class="card" style="padding:0.8rem 1.1rem; margin-bottom:1.15rem;">
+      <div class="flex-between">
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <label for="compApiUrl" style="font-size:0.86rem; font-weight:600;">FastAPI URL:</label>
+          <input id="compApiUrl" type="url" value="http://localhost:8000" style="width:240px; padding:0.38rem 0.6rem; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text);" />
+          <button id="reloadCompBtn" class="btn btn-secondary" type="button" style="padding:0.38rem 0.8rem; font-size:0.85rem;">Refresh</button>
+        </div>
+        <span id="validityChip" class="badge badge-warn">Checking validity…</span>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="compEmptyBanner" class="alert alert-warn hidden">
+      <strong>Measured VERISCRIBE results (<code>summary.json</code>) not found.</strong> Place your real evaluation JSON files in <code>veriscribe/results/</code> and start FastAPI (<code>python -m uvicorn api.main:app --port 8000</code>). Only published ConDistill constants are shown below.
+    </div>
+
+    <!-- Hero Honesty & Improvement Summary -->
+    <section id="compHero" class="comp-hero hidden">
+      <div class="flex-between">
+        <h2>Where VERISCRIBE Improves &amp; How Comparisons Are Scoped</h2>
+        <span class="badge badge-ok">Zero Fabricated Metrics</span>
+      </div>
+      <p id="compHeroText"></p>
+      <div id="incompReasons" class="chips mt-1"></div>
+    </section>
+
+    <!-- 4 Real Verified Improvement KPI Cards -->
+    <section id="kpiSection" class="grid-4 hidden">
+      <div class="kpi-card kpi-win">
+        <span class="stat-label">Unsupported Comparison Rate (UCR, g=0)</span>
+        <div id="kpiUcrVal" class="kpi-value">—</div>
+        <span id="kpiUcrDelta" class="delta-pill">—</span>
+        <span id="kpiUcrSub" class="kpi-sub"></span>
+      </div>
+      <div class="kpi-card kpi-win">
+        <span class="stat-label">“prior” Claim Rate (Lower is Better)</span>
+        <div id="kpiPriorVal" class="kpi-value">—</div>
+        <span id="kpiPriorDelta" class="delta-pill">—</span>
+        <span id="kpiPriorSub" class="kpi-sub"></span>
+      </div>
+      <div class="kpi-card kpi-accent">
+        <span class="stat-label">Teacher Leakage Gap Exposed (H4)</span>
+        <div id="kpiLeakVal" class="kpi-value">—</div>
+        <span id="kpiLeakDelta" class="delta-pill">—</span>
+        <span id="kpiLeakSub" class="kpi-sub"></span>
+      </div>
+      <div class="kpi-card kpi-accent">
+        <span class="stat-label">Training Footprint (Single-Stage)</span>
+        <div id="kpiFootprintVal" class="kpi-value">—</div>
+        <span id="kpiFootprintDelta" class="delta-pill">—</span>
+        <span id="kpiFootprintSub" class="kpi-sub"></span>
+      </div>
+    </section>
+
+    <!-- Visual Comparison Row 1: Comparison Wording & Ablation UCR -->
+    <div class="grid-2 mt-3">
+      <section class="card">
+        <div class="flex-between">
+          <h2 style="margin:0;">1. Comparison-Word Rates (%) — Lower is Better</h2>
+          <span class="badge badge-ok">Core Improvement</span>
+        </div>
+        <p class="muted" style="margin:0.35rem 0 0.7rem;">
+          Published ConDistill* retains residual <code>"prior"</code> and <code>"unchanged"</code> wording without an explicit gate.
+          Our evidence-gated <strong>C5</strong> (measured, <code>g=0</code>) suppresses both to <strong>0.0%</strong>.
+        </p>
+        <div class="chart-box-lg"><canvas id="wordRateCompChart"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="flex-between">
+          <h2 style="margin:0;">2. VERISCRIBE Ablation — Step-by-Step UCR Drop</h2>
+          <span class="badge badge-accent">Measured (g=0)</span>
+        </div>
+        <p class="muted" style="margin:0.35rem 0 0.7rem;">
+          Prior-free data alone (<strong>C1</strong>) lowers UCR sharply but leaves residual comparison claims;
+          adding evidence gating (<strong>C2–C5</strong>) drives UCR to <strong>0.0%</strong>.
+        </p>
+        <div class="chart-box-lg"><canvas id="ucrAblationChart"></canvas></div>
+      </section>
+    </div>
+
+    <!-- Visual Comparison Row 2: Teacher Leakage & Accuracy Context -->
+    <div class="grid-2 mt-3">
+      <section class="card">
+        <div class="flex-between">
+          <h2 style="margin:0;">3. Teacher Leakage Audit (G<sub>gt</sub> vs. G<sub>pred</sub>)</h2>
+          <span class="badge badge-accent">H4 Validated</span>
+        </div>
+        <p class="muted" style="margin:0.35rem 0 0.7rem;">
+          Using the ground-truth graph <code>G<sub>gt</sub></code> at inference artificially inflates F1 — shown in both
+          ConDistill's published teacher bound* and our measured <strong>H4</strong> diagnostic audit.
+        </p>
+        <div class="chart-box-lg"><canvas id="leakageGapChart"></canvas></div>
+      </section>
+
+      <section class="card">
+        <div class="flex-between">
+          <h2 style="margin:0;">4. Accuracy Context: CheXbert F1 &amp; BLEU-4</h2>
+          <span class="badge badge-warn">Reference Only</span>
+        </div>
+        <p class="muted" style="margin:0.35rem 0 0.7rem;">
+          <strong>Not directly comparable:</strong> IU X-Ray <code>tiny</code> (400 train, 1 seed) vs. MIMIC-CXR full (222,758 train).
+          Includes ConDistill's published prior-filtered CXR-PRO score* for context.
+        </p>
+        <div class="chart-box-lg"><canvas id="accuracyContextChart"></canvas></div>
+      </section>
+    </div>
+
+    <!-- Full Paper-to-Paper Comparison Matrix -->
+    <section class="card mt-3">
+      <div class="flex-between">
+        <h2 style="margin:0;">Side-by-Side Research Paper Comparison Matrix</h2>
+        <span id="matrixValidityBadge" class="badge badge-warn">Reference Only</span>
+      </div>
+      <p class="muted" style="margin:0.35rem 0 0.85rem;">
+        Every ConDistill entry is labeled <strong>published* (not measured by us)</strong>. Every VERISCRIBE entry is read directly from your real <code>results/*.json</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension / Metric</th>
+              <th>VERISCRIBE C5 (Measured)</th>
+              <th>Our Baseline C0 (Measured)</th>
+              <th>ConDistill (Published*)</th>
+              <th>Comparison Note</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Honest Verdict from evaluation code -->
+    <section id="compVerdictCard" class="card mt-3 hidden" style="border-color:var(--accent);">
+      <div class="flex-between">
+        <h2 style="margin:0;">Automatic Honest Verdict (<code>comparison_condistill.json</code>)</h2>
+        <span id="compVerdictBadge" class="badge badge-warn">Reference Only</span>
+      </div>
+      <p id="compVerdictText" style="margin:0.6rem 0 0;"></p>
+    </section>
+
+    <!-- Saved Evaluation Figures Gallery -->
+    <section id="figuresSection" class="card mt-3 hidden">
+      <div class="flex-between">
+        <h2 style="margin:0;">Generated Evaluation Figures (from <code>results/*.png</code>)</h2>
+        <span class="badge badge-neutral">Live Backend Output</span>
+      </div>
+      <p class="muted" style="margin:0.35rem 0 0.85rem;">
+        Original high-resolution matplotlib figures exported directly by <code>VERISCRIBE_Backend.ipynb</code>.
+      </p>
+      <div id="figuresGrid" class="fig-grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    VERISCRIBE Research Prototype — Not for clinical use. Published ConDistill constants: Song, Shen, Vong (EMNLP 2026, pp. 21617–21630).
+  </footer>
+
+  <script src="js/comparison.js"></script>
+</body>
+</html>

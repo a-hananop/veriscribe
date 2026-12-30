@@ -244,7 +244,33 @@ def get_results() -> Dict[str, Any]:
     payload["has_measured_results"] = (results_dir / "summary.json").is_file()
     payload["has_audit_csv"] = (results_dir / "radiologist_audit_sample.csv").is_file()
     payload["has_ablation_csv"] = (results_dir / "ablation_summary.csv").is_file()
+    allowed_figs = (
+        "fig_f1_ucr_ci.png",
+        "fig_ucr_vs_f1.png",
+        "fig_training_curves.png",
+        "fig_vs_condistill.png",
+    )
+    payload["available_figures"] = [name for name in allowed_figs if (results_dir / name).is_file()]
     return payload
+
+
+@app.get("/results/fig/{filename}")
+def get_results_figure(filename: str):
+    allowed = {
+        "fig_f1_ucr_ci.png",
+        "fig_ucr_vs_f1.png",
+        "fig_training_curves.png",
+        "fig_vs_condistill.png",
+    }
+    if filename not in allowed:
+        raise HTTPException(status_code=404, detail=f"Figure '{filename}' is not allowed or available.")
+    target = resolve_path(state.cfg, state.cfg["paths"]["results_dir"]) / filename
+    if not target.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Real evaluation figure '{filename}' has not been generated yet.",
+        )
+    return FileResponse(path=str(target), media_type="image/png", filename=filename)
 
 
 @app.get("/results/csv/{filename}")
